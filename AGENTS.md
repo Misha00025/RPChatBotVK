@@ -16,3 +16,7 @@ Before planning or implementation, determine whether the expected behavior chang
 If analysis reveals that a bug fix requires changing expected behavior, reclassify it as an enhancement and follow that process.
 
 If the evidence conflicts or does not establish expected behavior, and the distinction affects task routing or acceptance criteria, present the evidence and plausible interpretations to the user. Get agreement on the expected behavior before finalizing the classification or proceeding to planning or implementation. Do not treat current behavior alone as evidence that it was agreed upon.
+
+## Specification Artifacts
+
+For each task that follows the specification workflow, write only three documents: `spec.md`, `plan.md`, and `tasks.md`. Keep requirements and acceptance criteria in `spec.md`; put any necessary research, data model, contracts, and verification instructions in `plan.md`; track implementation and verification steps in `tasks.md`. Do not create separate checklist, research, data model, contract, or quickstart files. This limit does not change the approval sequence.
