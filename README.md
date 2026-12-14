@@ -45,7 +45,6 @@
 
 Вы можете развернуть бота с помощью одного из этих способов: <br/>
 [Ручная установка](#ручная-установка)<br/>
-[Через Docker](#через-docker)<br/>
 [Через docker-compose](#через-docker-compose)<br/>
 
 ## Ручная установка
@@ -91,27 +90,17 @@ python main.py
 
 ## Через docker-compose
 
-Скачайте данный репозиторий на свой компьютер командой:
+Положите [`docker-compose.yaml`](docker-compose.yaml) в каталог бота на сервере. Рядом создайте каталоги `configs`, `logs` и `saves`. Заполните `configs` по разделу [«Конфигурация»](#конфигурация), затем запустите бота:
 ```bash
-git clone https://github.com/Misha00025/RPChatBotVK.git 
+docker compose up -d
 ```
 
-Перейти в папку RPChatBotVK:
+Чтобы скачать и запустить свежий `latest`:
 ```bash
-cd RPChatBotVK
+docker compose pull && docker compose up -d
 ```
 
-Дальше запустите бота, используя:
-```bash
-docker-compose up -d
-```
-
-После того как создадутся папки `configs`, `logs` и `saves` остановите его:
-```bash
-docker-compose stop
-```
-
-И перейдите к настройке ([см. "Конфигурация"](#конфигурация))
+Конфигурация, логи и сохранения остаются в каталогах на сервере при замене контейнера.
 
 # Конфигурация
 

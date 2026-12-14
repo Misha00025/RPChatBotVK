@@ -1,6 +1,6 @@
 services:
   rpchatbot:
-    build: ./
+    image: ghcr.io/misha00025/rpchatbot:latest
     container_name: rpbot
     volumes:
       - './configs:/app/configs:rw'
