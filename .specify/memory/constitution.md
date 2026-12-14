@@ -1,50 +1,49 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# RPChatBotVK Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Gameplay Rules Are Independent of Transport
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Gameplay commands, permissions, and message-routing rules must not depend on
+the VK event format or SDK types. Translate transport-specific data at the
+boundary so that gameplay logic can run without the VK adapter. This does not
+require supporting additional messaging platforms.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Gameplay Is Verifiable Offline
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Every gameplay scenario must be verifiable locally without network access.
+Local verification must exercise the same gameplay logic as production, with
+external dependencies replaced at their boundaries. Verify observable results,
+such as who receives a response, what is forwarded, or which message is edited.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Preserve Agreed Behavior When Changing the Implementation
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Changes to the stack or architecture must preserve agreed behavior unless a
+behavior change is explicitly approved. The current implementation is evidence,
+not approval, of a product rule. Preserve agreed outcomes, permissions, and
+addressing, not the internal mechanisms that produce them.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Feature Areas and Commands Can Be Disabled
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Organize functionality into modules with clear responsibilities and explicit
+dependencies. A feature area or an individual command must be disableable
+without editing source code or disrupting unrelated features. A disabled command
+must not execute, even when invoked directly; disabling a feature area disables
+all of its commands.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## Adoption
+
+Apply these principles to new and changed behavior. Bring existing code into
+alignment incrementally rather than redesigning untouched integrations.
+The first local verification milestone covers operation without VK. It does not
+include redesigning the existing external data service integration or choosing
+how to substitute it; that integration still falls under the offline
+verification principle.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Use this constitution to evaluate specifications, plans, and changes. Follow
+the task routing and approval rules in `AGENTS.md`. Changes to these principles
+require explicit project owner approval.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
