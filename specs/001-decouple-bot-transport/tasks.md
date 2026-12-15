@@ -36,3 +36,17 @@
 - The live deployment target and transport wiring were checked by
   inspection. Live VK and a Docker image build were not exercised. No
   unit-test phase was needed for this refactoring.
+
+## TUI Startup Correction
+
+- [x] T008 Remove the TUI startup sandbox and use the standard configuration,
+  logs, and persistent stores without changing the working directory.
+- [x] T009 Compile the production entry points and verify in the real TUI
+  that both acceptance scenarios still pass, standard saves are used,
+  and startup preserves existing log entries.
+
+Both production compilations and the final diff check passed. The real TUI
+repeated both acceptance scenarios without the VK SDK or a token. A second
+launch read the saved location from the normal store. The configured log
+retained the existing entry and gained new entries. The verifier used a
+disposable working directory; the application did not substitute one.

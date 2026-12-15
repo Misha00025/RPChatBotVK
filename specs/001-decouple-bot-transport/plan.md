@@ -91,9 +91,11 @@ it comes from the transport queue.
    source and sender, sharing a small in-memory message store, ID counter,
    and queue for outgoing events. Use the existing `/location` bot command
    to put users in a location; do not reimplement gameplay setup or rules.
-   The TUI entry point prepares isolated configuration, logs and saves
-   before importing application code. It does not initialize VK or the
-   external data service.
+   The TUI runs from the project directory and uses the same settings, log,
+   and persistent stores as VK. Its message history remains in memory.
+   Initialize logging explicitly; the TUI appends to the normal log
+   without truncating it. It does not initialize VK or perform the VK
+   startup connection check for the optional external data service.
 5. **Remove the obsolete harness.** After the production compile gate,
    delete `test_main.py` and the dedicated `Taisia`, `TestListener`,
    `TestSender`, `ProxyLongpoll`, and `TEvent` files. The TUI replaces their
@@ -132,7 +134,9 @@ it comes from the transport queue.
    ID, switch to `102` and note the copy ID in that user's history. Switch
    back, select the original in history, and edit it to `Hello again`.
    Switch to `102` again and verify the same copy now shows the updated
-   text, without a duplicate. Confirm no live saves were written.
+   text, without a duplicate. In a disposable checkout or working directory
+   prepared by the verifier, confirm normal saves are read and written in
+   the working directory and the existing log is preserved.
 3. Check live wiring by inspection: new/edit dispatch order, administrator
    context, private/chat address conversion, attachments, and retention of
    copy tracking after reconnect. Check that the core and alternate

@@ -39,7 +39,9 @@ for acceptance against a non-VK transport, not a new player-facing mode.
   A sequence of prompts or a line-command shell does not satisfy this
   requirement. The TUI transport must
   report outgoing copies to Arkadia automatically; the maintainer must not
-  enter synthetic delivery events. TUI state must not touch live saves.
+  enter synthetic delivery events. The TUI uses the same configured logs
+  and persistent bot state as the VK runtime. Starting it must not truncate
+  the log or substitute a different working directory or configuration.
 - Remove the dormant keyboard and the superseded `Taisia` harness, its
   dedicated doubles, and `test_main.py`.
 - Remove the legacy Windows executable build setup and its dedicated assets.

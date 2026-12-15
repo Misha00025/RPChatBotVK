@@ -21,7 +21,12 @@ _log_backups = os.path.join(_log_path, "backups")
 _log_file_name = config.log_file_name
 _log_file = os.path.join(_log_path, _log_file_name)
 _datetime_in_console = False
-open(_log_file, "w+")
+
+
+def initialize(*, truncate=False):
+    os.makedirs(_log_path, exist_ok=True)
+    with open(_log_file, "w" if truncate else "a"):
+        pass
 
 
 def write_errors_in_file():

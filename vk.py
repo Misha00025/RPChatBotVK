@@ -10,6 +10,7 @@ from app.core.vk_used.vk_sender import VkSender
 
 
 def _start():
+    Logger.initialize(truncate=True)
     Logger.write_datetime_in_console()
     Logger.write_and_print(
         f'Инициализация модуля "Аркадия" версии {config.version} завершена!')
