@@ -5,8 +5,7 @@ from app import Logger
 from app.Arkadia import Arkadia
 from app.core.Router import Router
 from app.core.vk_used.vk_connector import VkConnector
-from app.core.vk_used.vk_listener import VkListener
-from app.core.vk_used.vk_sender import VkSender
+from app.core.vk_used.vk_adapter import VkAdapter
 
 
 def _start():
@@ -36,11 +35,10 @@ def _start():
                 connector = VkConnector(config.load_vk_token())
                 connector.connect()
                 info = connector.get_info()
-                source = VkListener(connector)
-                sender = VkSender(connector)
-                router = Router(sender, info.id, info.admin_ids,
-                                connector.get_attachments, "/", config.silence_prefix)
-                arkadia = Arkadia(source, router, "/", Logger)
+                adapter = VkAdapter(connector)
+                router = Router(adapter, info.id, info.admin_ids,
+                                "/", config.silence_prefix)
+                arkadia = Arkadia(adapter, router, "/", Logger)
             arkadia.start()
         except KeyboardInterrupt:
             Logger.write_and_print("Выполнено принудительное отключение бота")

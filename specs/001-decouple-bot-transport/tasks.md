@@ -50,3 +50,20 @@ repeated both acceptance scenarios without the VK SDK or a token. A second
 launch read the saved location from the normal store. The configured log
 retained the existing entry and gained new entries. The verifier used a
 disposable working directory; the application did not substitute one.
+
+## Input Normalization
+
+- [x] T010 Give private and group-chat input the same `Event` contract with
+  a populated dialog address, platform, and `from_me`.
+- [x] T011 Route replies to the event's address without a delivery mode
+  branch in the core. Preserve the existing forwarding and edit behavior.
+- [x] T012 Compile production, verify input mapping and replies for both
+  VK conversation types, and check the existing acceptance flows.
+
+Production compilation and the final diff check passed on Python 3.11.18.
+Offline verification used real VK SDK parsing for private and group updates
+and recorded replies to the originating peer in both cases. An outgoing
+event with `from_me = true` also reached normal dispatch. Forwarding and
+editing the same copy passed with fresh verification state; the earlier
+reused fixture exposed an existing repeated-location-assignment issue that
+was not changed here. No live VK calls or unit-test phase were performed.

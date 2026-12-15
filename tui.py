@@ -9,16 +9,15 @@ def main():
         from app import Logger
         from app.Arkadia import Arkadia
         from app.core.Router import Router
-        from app.tui_transport import TuiEventSource, TuiSender, TuiState
+        from app.tui_transport import TuiAdapter, TuiState
 
         Logger.initialize()
 
         def run(screen):
             state = TuiState()
-            sender = TuiSender(state)
-            source = TuiEventSource(state, screen)
-            router = Router(sender, 1, (), lambda message_id: None, "/", config.silence_prefix)
-            arkadia = Arkadia(source, router, "/", Logger)
+            adapter = TuiAdapter(state, screen)
+            router = Router(adapter, 1, (), "/", config.silence_prefix)
+            arkadia = Arkadia(adapter, router, "/", Logger)
             arkadia.start()
 
         curses.wrapper(run)

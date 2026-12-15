@@ -4,6 +4,7 @@ import curses
 import textwrap
 
 from app.core.base_interface.Event import Event, EventType
+from app.core.base_interface.Delivery import SendRequest
 from app.core.base_interface.Response import Response
 
 
@@ -34,21 +35,25 @@ class TuiState:
         message_id = self._allocate_id()
         self.histories[user_id].append(
             Message(message_id, user_id, None, "YOU", "bot", text, True))
-        return Event(EventType.MESSAGE_NEW, text, message_id, user_id)
+        return Event(
+            type=EventType.MESSAGE_NEW, text=text, message_id=message_id,
+            user_id=user_id, chat_id=user_id, platform="tui", from_me=False)
 
     def add_outgoing_message(self, user_id: int, text: str):
         message_id = self._allocate_id()
         self.histories[user_id].append(
             Message(message_id, user_id, None, "BOT", str(user_id), text))
         self.events.append(Event(
-            EventType.MESSAGE_NEW, text, message_id, user_id, from_me=True))
+            type=EventType.MESSAGE_NEW, text=text, message_id=message_id,
+            user_id=user_id, chat_id=user_id, platform="tui", from_me=True))
 
     def add_chat_message(self, chat_id: int, text: str):
         message_id = self._allocate_id()
         self.chat_histories.setdefault(chat_id, []).append(
             Message(message_id, None, chat_id, "BOT", f"chat {chat_id}", text))
         self.events.append(Event(
-            EventType.MESSAGE_NEW, text, message_id, None, chat_id, from_me=True))
+            type=EventType.MESSAGE_NEW, text=text, message_id=message_id,
+            user_id=None, chat_id=chat_id, platform="tui", from_me=True))
 
     def edit_copy(self, user_id: int, message_id: int, text: str):
         for message in self.histories.get(user_id, ()):
@@ -57,23 +62,7 @@ class TuiState:
                 return
 
 
-class TuiSender:
-    def __init__(self, state: TuiState):
-        self.state = state
-
-    def send_response(self, response: Response) -> None:
-        if response.is_chat_response:
-            self.state.add_chat_message(int(response.addressee[0]), response.message)
-            return
-        for recipient in response.addressee:
-            self.state.add_outgoing_message(int(recipient), response.message)
-
-    def edit_message(self, response: Response) -> None:
-        for message_id, recipient in response.addressee:
-            self.state.edit_copy(int(recipient), int(message_id), response.message)
-
-
-class TuiEventSource:
+class TuiAdapter:
     def __init__(self, state: TuiState, screen):
         self.state = state
         self.ui = TuiScreen(state, screen)
@@ -87,6 +76,30 @@ class TuiEventSource:
                         len(self.state.histories[event.user_id]) - 1)
                 yield event
             self.ui.read_action()
+
+    def send(self, request: SendRequest):
+        if request.address.chat_id in self.state.histories:
+            self.state.add_outgoing_message(
+                request.address.chat_id, request.text)
+        else:
+            self.state.add_chat_message(request.address.chat_id, request.text)
+
+    def is_group_dialog(self, chat_id: int) -> bool:
+        return chat_id not in self.state.histories
+
+    def get_attachments(self, message_id: int):
+        return None
+
+    def send_response(self, response: Response) -> None:
+        if response.is_chat_response:
+            self.state.add_chat_message(int(response.addressee[0]), response.message)
+            return
+        for recipient in response.addressee:
+            self.state.add_outgoing_message(int(recipient), response.message)
+
+    def edit_message(self, response: Response) -> None:
+        for message_id, recipient in response.addressee:
+            self.state.edit_copy(int(recipient), int(message_id), response.message)
 
 
 class TuiScreen:
@@ -215,7 +228,9 @@ class TuiScreen:
                     message.text = text
                     break
             self.state.events.append(Event(
-                EventType.MESSAGE_EDIT, text, message_id, self.user_id))
+                type=EventType.MESSAGE_EDIT, text=text, message_id=message_id,
+                user_id=self.user_id, chat_id=self.user_id, platform="tui",
+                from_me=False))
             self.editing_id = None
         self.composer = ""
         self.cursor = 0

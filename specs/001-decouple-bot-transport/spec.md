@@ -1,7 +1,7 @@
 # Specification: Transport Boundary Refactoring
 
 - **Branch**: `refactor`
-- **Status**: Approved
+- **Status**: Approved for input normalization
 - **Classification**: Maintenance
 
 ## Goal
@@ -14,12 +14,30 @@ for acceptance against a non-VK transport, not a new player-facing mode.
 
 - Arkadia, its compositions that do not use VK, and its gameplay dependencies
   must not import or construct VK adapters, SDK types, or VK credentials.
-- Arkadia must run the same event loop with any compatible event source and
-  sender. New messages and edits must use project-owned event types. Only a
-  transport adapter may translate between project events and provider events.
+- Each platform provides one adapter for listening, sending, and editing.
+  Arkadia must run the same event loop regardless of adapter. Only the adapter
+  translates between project models and provider data.
+- An incoming `Event` carries `type` (new message or edit), `user_id`,
+  `chat_id`, `message_id`, `text`, `platform`, and `from_me`. Private
+  conversations and group chats use the same event shape. `from_me` means
+  the platform reports the message as coming from the bot's side; it does
+  not say whether a human or the bot initiated it. It is not an instruction
+  to skip the event, treat it as a particular command, or send it again.
+  The adapter and Arkadia dispatch these events through the same path as
+  other events.
+- For VK input, `chat_id` carries the dialog address (`peer_id`) for both
+  private messages and group chats. The core must not reconstruct it
+  from the SDK's group-chat-only `chat_id` field. A command reply reuses
+  the event's `chat_id` and `user_id` in its outgoing address.
+- Sending and editing are requests, not events. Both requests contain the
+  same address object, which holds `chat_id` and the `user_id` being
+  addressed or answered. Each adapter operation receives one request
+  object, not separate ID arguments. The edit request also identifies the
+  exact message to update. The adapter decides how to deliver or edit;
+  the core does not select private or group-chat delivery.
 - Replace `main.py` with two composition roots. `vk.py` itself constructs
-  the VK connector, event source, and sender, supplies the VK context and
-  attachment lookup to the shared router, and constructs and starts Arkadia.
+  VK adapter, supplies it and the required context to the shared router,
+  and constructs and starts Arkadia.
   `tui.py` itself wires the corresponding TUI dependencies into the same
   router and Arkadia. Neither entry point delegates composition to
   `app.start()` or initializes the other transport. Shared helpers may
@@ -64,6 +82,17 @@ for acceptance against a non-VK transport, not a new player-facing mode.
    was actually exercised.
 4. The VK deployment starts through `vk.py`; acceptance starts through
    `tui.py`. No deprecated launcher, `Taisia` harness, or VK keyboard remains.
+5. VK private messages and group-chat messages normalize to the same event
+   shape. Core delivery requests use the same fields for both; there is no
+   private-versus-chat delivery switch in the outgoing contract.
+6. Outgoing bot messages are observed as events with `from_me = true` and
+   reach normal dispatch. Verify that the flag does not by itself cause
+   a drop, a duplicate send, or special command handling.
+
+The first implementation slice normalizes incoming messages and verifies
+replies to the source dialog. It must not redesign multi-recipient forwarding
+or edit correlation. If preserving an existing flow requires another event
+fact, stop and agree on that fact before extending `Event`.
 
 ## Out of Scope
 

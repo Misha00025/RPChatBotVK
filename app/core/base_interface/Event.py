@@ -13,5 +13,6 @@ class Event:
     text: str
     message_id: int
     user_id: int | None
-    chat_id: int | None = None
-    from_me: bool = False
+    chat_id: int
+    platform: str
+    from_me: bool

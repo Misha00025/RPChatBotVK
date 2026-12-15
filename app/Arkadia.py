@@ -1,19 +1,19 @@
 from app.core.base_interface.Event import Event, EventType
-from app.core.base_interface.Transport import EventSource
+from app.core.base_interface.Transport import PlatformAdapter
 from app.core.Router import Router
 
 
 class Arkadia:
 
-    def __init__(self, source: EventSource, router: Router, cmd_prefix: str, logger):
+    def __init__(self, adapter: PlatformAdapter, router: Router, cmd_prefix: str, logger):
         self.name = "Аркадия"
-        self.source = source
+        self.adapter = adapter
         self.router = router
         self.cmd_prefix = cmd_prefix
         self.log = logger
 
     def start(self):
-        for event in self.source.listen():
+        for event in self.adapter.listen():
             self.handle_event(event)
 
     def handle_event(self, event: Event):
