@@ -2,6 +2,13 @@
 
 Write `AGENTS.md` files and all other agent-facing materials in English.
 
+## README Scope
+
+Edit `README.md` only when end-user or administrator workflows change. Do not
+use it for developer or tester workflows, local verification instructions, or
+task-specific notes. Keep those in the relevant specification documents when
+needed.
+
 ## Task Routing
 
 Before planning or implementation, determine whether the expected behavior changes and choose the process:
