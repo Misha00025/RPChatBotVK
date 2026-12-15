@@ -11,4 +11,4 @@ RUN pip install -r req.txt
 
 COPY . .
 
-CMD python main.py
+CMD python vk.py

@@ -1,11 +1,10 @@
-from app.core.vk_used.vk_connector import get_connector
 from app.core.base_interface.Response import Response
 from vk_api.utils import get_random_id
 
 
 class VkSender:
-    def __init__(self):
-        self._connector = get_connector()
+    def __init__(self, connector):
+        self._connector = connector
         self._api = self._connector.get_api()
 
     def send_response(self, response: Response):

@@ -1,27 +1,28 @@
-from .vk_connector import get_connector
-from vk_api.longpoll import VkLongPoll
+from vk_api.longpoll import VkLongPoll, VkEventType
+from app.core.base_interface.Event import Event, EventType
 
 
-# TODO: изменить способ обработки событий. Сделать так, чтобы события проверялись на выполнение определённых условий, а не только на определнный event.
 class VkListener:
-    def __init__(self):
-        self.actions = {}
-        self._connector = get_connector()
+    def __init__(self, connector):
+        self._connector = connector
 
-    def start_listen(self):
+    def listen(self):
         longpoll = VkLongPoll(self._connector.get_session())
+        supported_types = {
+            VkEventType.MESSAGE_NEW: EventType.MESSAGE_NEW,
+            VkEventType.MESSAGE_EDIT: EventType.MESSAGE_EDIT,
+        }
         for event in longpoll.listen():
-            if event.type in self.actions.keys():
-                if hasattr(event, "message"):
-                    event.text = event.message
-                for action in self.actions[event.type]:
-                    action(event)
-
-    def add_action_to_event(self, action, event_type):
-        if event_type not in self.actions.keys():
-            self.actions[event_type] = []
-        self.actions[event_type].append(action)
-
-    def clear(self):
-        self.actions.clear()
+            event_type = supported_types.get(event.type)
+            if event_type is None:
+                continue
+            chat_id = event.chat_id if event.from_chat else None
+            yield Event(
+                type=event_type,
+                text=event.message,
+                message_id=event.message_id,
+                user_id=getattr(event, "user_id", None),
+                chat_id=chat_id,
+                from_me=event.from_me,
+            )
 

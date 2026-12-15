@@ -42,6 +42,8 @@ for acceptance against a non-VK transport, not a new player-facing mode.
   enter synthetic delivery events. TUI state must not touch live saves.
 - Remove the dormant keyboard and the superseded `Taisia` harness, its
   dedicated doubles, and `test_main.py`.
+- Remove the legacy Windows executable build setup and its dedicated assets.
+  Keep the Docker deployment.
 
 ## Acceptance Criteria
 

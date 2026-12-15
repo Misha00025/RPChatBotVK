@@ -81,7 +81,8 @@ it comes from the transport queue.
    reading the VK section and token until live composition; using the core
    must not require either. Keep existing application settings, storage, and
    optional external-data-service startup behavior. Update the container
-   command and the executable-packaging entry point to `vk.py`. In
+   command to `vk.py`. Remove the obsolete Windows executable build
+   configuration, dedicated icon, and build-specific ignore entries. In
    `README.md`, update only the administrator's live startup command; do
    not document the acceptance TUI there. Delete `VkKeyboard` and
    stop reading the unused keyboard setting; an existing setting remains

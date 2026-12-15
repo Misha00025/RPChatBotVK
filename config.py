@@ -23,8 +23,11 @@ _conf.read(_conf_path("config.ini"))
 
 
 log_file_name = _conf["DEFAULT"]["LogFIle"]
-keyboard_file = _conf_path(_conf["DEFAULT"]["KeyboardFile"])
-token_file_name = _conf_path(_conf["VK"]["TokenFile"])
+
+
+def load_vk_token():
+    token_file_name = _conf_path(_conf["VK"]["TokenFile"])
+    return open(token_file_name, "r", encoding="utf-8").read()
 
 api: ApiInfo = None
 st_file_name: str = None
@@ -45,4 +48,3 @@ if "API" in _conf.keys():
 
 version = open("version", "r", encoding="utf-8").read()
 silence_prefix = _conf["DEFAULT"]["SilencePrefix"]
-token = open(token_file_name, "r", encoding="utf-8").read()

@@ -1,7 +1,7 @@
 from app.core.CommandParser import CommandParser
 from app.core.Loaders import load_modules, load_commands
 from app.core.User import User
-from vk_api.longpoll import Event
+from app.core.base_interface.Event import Event
 
 
 class MessageAssembler:
@@ -32,14 +32,3 @@ class MessageAssembler:
         return hasattr(module, "commands") and \
             hasattr(module, "assembly_message") and \
             hasattr(module, "has_commands")
-
-
-_assembler = None
-
-
-def get_assembler():
-    global _assembler
-    from app import global_cmd_prefix
-    if _assembler is None:
-        _assembler = MessageAssembler(global_cmd_prefix)
-    return _assembler

@@ -1,5 +1,4 @@
 from vk_api.vk_api import VkApi, VkApiMethod
-from . import vk_settings
 from .vk_group_info import VkGroupInfo
 
 
@@ -22,6 +21,24 @@ class VkConnector:
     def get_api(self) -> VkApiMethod:
         return self._vk
 
+    def get_attachments(self, message_id: int):
+        from app.Logger import write_and_print
+        full_message = self.get_api().messages.getById(message_ids=message_id)["items"][0]
+        attachments = full_message.get("attachments")
+        if not attachments:
+            return None
+        result_attachments = []
+        for attachment in attachments:
+            attach_type = attachment["type"]
+            write_and_print(f"Attach Type: {attach_type}")
+            owner_id = attachment[attach_type]["owner_id"]
+            media_id = attachment[attach_type]["id"]
+            access_key = attachment[attach_type].get("access_key") or ""
+            result_attachments.append(
+                f"{attach_type}{owner_id}_{media_id}"
+                f"{f'_{access_key}' if access_key else ''}")
+        return ",".join(result_attachments)
+
     def connect(self):
         from app.Logger import write_and_print
         try:
@@ -33,15 +50,3 @@ class VkConnector:
         finally:
             write_and_print("Подключение прошло успешно!")
             return 0
-
-
-_instance: VkConnector = None
-
-
-def get_connector() -> VkConnector:
-    global _instance
-    cs = vk_settings
-    if _instance is None:
-        _instance = VkConnector(cs.token)
-        _instance.connect()
-    return _instance
