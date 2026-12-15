@@ -37,7 +37,7 @@ def _start():
                 info = connector.get_info()
                 adapter = VkAdapter(connector)
                 router = Router(adapter, info.id, info.admin_ids,
-                                "/", config.silence_prefix)
+                                "/", config.silence_prefix, persist_copies=True)
                 arkadia = Arkadia(adapter, router, "/", Logger)
             arkadia.start()
         except KeyboardInterrupt:

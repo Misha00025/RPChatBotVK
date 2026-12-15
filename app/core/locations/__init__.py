@@ -1,61 +1,64 @@
-from app.core.DataSaver import save, load
+from app.storage import open_state
 from .locations import Location
 
 
-_locations: {str: Location} = {}
-_user_location = {}
-_save_name = "locations"
-_is_loaded = False
-
-
 def add_user(location_name, user_id):
-    if location_name not in _locations.keys():
-        _locations[location_name] = Location()
     user_id = str(user_id)
-    location = _locations[location_name]
-    location.add_person(user_id)
-    # add user cache
-    if user_id in _user_location.keys():
-        remove_user(_user_location[user_id], user_id)
-    _user_location[user_id] = location_name
-    save_locations()
-    # for key in _locations.keys():
-    #     print(f"{key}:{_locations[key].get_persons()}")
-    # print(_user_location)
+    with open_state() as connection:
+        connection.execute(
+            "INSERT OR IGNORE INTO locations(name) VALUES (?)", (location_name,)
+        )
+        row = connection.execute(
+            "SELECT location_name FROM location_memberships WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+        if row is not None and row[0] == location_name:
+            return
+        if row is not None:
+            connection.execute(
+                "DELETE FROM location_memberships WHERE user_id = ?", (user_id,)
+            )
+        position = connection.execute(
+            "SELECT COALESCE(MAX(position), -1) + 1 FROM location_memberships "
+            "WHERE location_name = ?",
+            (location_name,),
+        ).fetchone()[0]
+        connection.execute(
+            "INSERT INTO location_memberships(user_id, location_name, position) "
+            "VALUES (?, ?, ?)",
+            (user_id, location_name, position),
+        )
 
 
 def remove_user(location, user_id):
-    user_id = str(user_id)
-    if location in _locations.keys():
-        _locations[location].remove_person(user_id)
-    if user_id in _user_location.keys():
-        _user_location[user_id] = None
-    save_locations()
+    with open_state() as connection:
+        connection.execute(
+            "DELETE FROM location_memberships WHERE location_name = ? AND user_id = ?",
+            (location, str(user_id)),
+        )
 
 
 def get_user_location(user_id):
-    user_id = str(user_id)
-    if user_id not in _user_location.keys():
-        return None
-    return _user_location[user_id]
+    with open_state() as connection:
+        row = connection.execute(
+            "SELECT location_name FROM location_memberships WHERE user_id = ?",
+            (str(user_id),),
+        ).fetchone()
+    return row[0] if row is not None else None
 
 
 def get_users(location_name):
-    if location_name not in _locations.keys():
-        return None
-    return _locations[location_name].get_persons()
-
-
-def save_locations():
-    save((_locations, _user_location), _save_name)
-
-
-def load_locations():
-    global _is_loaded, _locations, _user_location
-    _is_loaded = True
-    err, res = load(_save_name)
-    if not err:
-        _locations, _user_location = res
-
-
-load_locations()
+    with open_state() as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM locations WHERE name = ?", (location_name,)
+        ).fetchone()
+        if exists is None:
+            return None
+        return [
+            row[0]
+            for row in connection.execute(
+                "SELECT user_id FROM location_memberships "
+                "WHERE location_name = ? ORDER BY position",
+                (location_name,),
+            )
+        ]

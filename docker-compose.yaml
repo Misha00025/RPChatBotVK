@@ -2,6 +2,8 @@ services:
   rpchatbot:
     image: ghcr.io/misha00025/rpchatbot:latest
     container_name: rpbot
+    environment:
+      MIGRATE_LEGACY: "${MIGRATE_LEGACY-true}"
     volumes:
       - './configs:/app/configs:rw'
       - './logs:/app/logs:rw'

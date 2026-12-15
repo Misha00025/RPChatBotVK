@@ -1,50 +1,27 @@
-import configparser
-import os.path
+import os
+from types import SimpleNamespace
+
+from app.deployment.configuration import load_configuration, read_token
 
 
-def _get_full_path(filename):
-    full_path = os.path.abspath(filename)
-    return full_path
-
-class ApiInfo:
-    version: str = "v1"
-    protocol: str = "http"
-    host: str = "localhost"
-    port: int = 5000
-    verify: str | bool = False
-
-
-def _conf_path(file_name):
-    return os.path.join("configs", file_name)
-
-
-_conf = configparser.ConfigParser()
-_conf.read(_conf_path("config.ini"))
-
-
-log_file_name = _conf["DEFAULT"]["LogFIle"]
+_conf = load_configuration()
+log_file_name = _conf["log_file"]
+silence_prefix = _conf["silence_prefix"]
 
 
 def load_vk_token():
-    token_file_name = _conf_path(_conf["VK"]["TokenFile"])
-    return open(token_file_name, "r", encoding="utf-8").read()
+    if _conf["vk"] is None:
+        raise ValueError(f'{_conf["path"]}: missing required vk.token_file')
+    return read_token(_conf["path"], _conf["vk"]["token_file"], "vk.token_file")
 
-api: ApiInfo = None
-st_file_name: str = None
+api = None
+if _conf["api"] is not None:
+    _api = _conf["api"]
+    verify = os.path.abspath(_api["verify"]) if isinstance(_api["verify"], str) else _api["verify"]
+    api = SimpleNamespace(version="v1", protocol=_api["protocol"], host=_api["host"],
+                          port=_api["port"], verify=verify)
+    service_token = read_token(_conf["path"], _api["service_token_file"],
+                               "api.service_token_file", strip=True)
 
-if "API" in _conf.keys():
-    api = ApiInfo()
-    # api.version = _conf["API"]["Version"]
-    api.protocol = _conf["API"]["Protocol"]
-    api.host = _conf["API"]["Host"]
-    if "Port" in _conf["API"].keys():
-        api.port = int(_conf["API"]["Port"])
-    else:
-        api.port = None
-    if "SSLVerify" in _conf["API"].keys():
-        api.verify = _get_full_path(_conf["API"]["SSLVerify"])
-    st_file_name = _conf_path(_conf["API"]["ServiceTokenFile"])
-    service_token = str(open(st_file_name, "r", encoding="utf-8").readline()).strip()
-
-version = open("version", "r", encoding="utf-8").read()
-silence_prefix = _conf["DEFAULT"]["SilencePrefix"]
+with open("version", "r", encoding="utf-8") as version_file:
+    version = version_file.read()

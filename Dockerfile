@@ -9,6 +9,7 @@ WORKDIR /app
 COPY ./req.txt ./req.txt
 RUN pip install -r req.txt
 
-COPY . .
+COPY app/ ./app/
+COPY config.py vk.py version default_config.json start.sh ./
 
-CMD python vk.py
+CMD ["sh", "start.sh"]

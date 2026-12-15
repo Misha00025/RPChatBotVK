@@ -9,12 +9,12 @@ from app.core.Redirector import Redirector, _redirect, _service
 
 class Router:
     def __init__(self, adapter: PlatformAdapter, group_id, admin_ids,
-                 cmd_prefix, silence_prefix):
+                 cmd_prefix, silence_prefix, persist_copies=False):
         self.adapter = adapter
         self.group_id = group_id
         self.admin_ids = admin_ids
         self.silence_prefix = silence_prefix
-        self.redirector = Redirector(adapter)
+        self.redirector = Redirector(adapter, persist_copies)
         self.assembler = MessageAssembler(cmd_prefix)
 
     def edit_routed_message(self, event: Event):

@@ -1,32 +1,22 @@
-from app.core.DataSaver import load, save
-
-
-SAVE_NAME = "masters"
-
-_masters = set()
-
+from app.storage import open_state
 
 
 def get_masters():
-    return _masters.copy()
+    with open_state() as connection:
+        return {row[0] for row in connection.execute("SELECT user_id FROM game_masters")}
+
 
 def append_masters(user_id):
-    _masters.add(str(user_id))
-    save_masters()
+    with open_state() as connection:
+        connection.execute(
+            "INSERT OR IGNORE INTO game_masters(user_id) VALUES (?)", (str(user_id),)
+        )
+
 
 def remove_masters(user_id):
-    _masters.remove(str(user_id))
-    save_masters()
-
-def save_masters():
-    save(_masters, SAVE_NAME)
-
-
-def load_masters():
-    global _masters
-    err, res = load(SAVE_NAME)
-    if not err:
-        _masters = res
-
-
-load_masters()
+    with open_state() as connection:
+        cursor = connection.execute(
+            "DELETE FROM game_masters WHERE user_id = ?", (str(user_id),)
+        )
+        if cursor.rowcount == 0:
+            raise KeyError(str(user_id))
