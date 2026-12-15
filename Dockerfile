@@ -12,4 +12,4 @@ RUN pip install -r req.txt
 COPY app/ ./app/
 COPY config.py vk.py version default_config.json start.sh ./
 
-CMD ["sh", "start.sh"]
+CMD ["sh", "start.sh", "vk"]
