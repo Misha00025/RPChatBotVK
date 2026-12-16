@@ -1,6 +1,9 @@
 import argparse
 
-from .configuration import ConfigurationError, ensure_default, load_configuration, read_token
+from .configuration import (
+    ConfigurationError, ensure_character_bindings_file, ensure_default, load_character_bindings,
+    load_configuration, read_token,
+)
 
 
 def main():
@@ -13,7 +16,9 @@ def main():
         if mode == "vk":
             read_token("VK_TOKEN")
         if config["api"] is not None:
-            read_token("TDN_SERVICE_TOKEN")
+            read_token("TDN_PAT")
+            ensure_character_bindings_file()
+            load_character_bindings()
     except ConfigurationError as error:
         print(error)
         return 1

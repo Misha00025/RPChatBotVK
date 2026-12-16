@@ -149,15 +149,6 @@ def _convert_ini(path):
             "silence_prefix": silence_prefix,
             "api": None,
         }
-        if parser.has_section("API"):
-            section = parser["API"]
-            api = {
-                "protocol": section["Protocol"],
-                "host": section["Host"],
-                "port": int(section["Port"]) if "Port" in section else None,
-                "verify": section["SSLVerify"] if "SSLVerify" in section else False,
-            }
-            result["api"] = api
     except (OSError, UnicodeError, configparser.Error, KeyError, ValueError) as error:
         raise ValueError(f"{path}: cannot convert supported settings ({type(error).__name__})") from None
     return result

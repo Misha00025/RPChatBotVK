@@ -1,5 +1,3 @@
-from time import sleep
-
 import config
 from app import Logger
 from app.Arkadia import Arkadia
@@ -14,18 +12,7 @@ def _start():
     Logger.write_and_print(
         f'Инициализация модуля "Аркадия" версии {config.version} завершена!')
 
-    if config.api is not None:
-        from app.tdn import check_connect
-        connected = False
-        while not connected:
-            try:
-                connected, response = check_connect()
-                if not connected:
-                    raise Exception(f"Can not connect to server: {response}")
-            except Exception as error:
-                Logger.write_and_print(error)
-                sleep(1)
-    else:
+    if config.api is None:
         print("Bot is running without connection to server")
 
     arkadia = None

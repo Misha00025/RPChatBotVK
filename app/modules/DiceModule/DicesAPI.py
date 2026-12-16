@@ -1,4 +1,5 @@
 import re
+import math
 
 from app.core.User import User
 from .DiceController import DiceController, redecorate
@@ -61,50 +62,30 @@ def replace(source_line: str, old_and_new_list: list) -> str:
     return result
 
 
-def get_param_value(user: User, param: str):
-    import config as c
-    from app.core import character_owners as co
-    from app.tdn.api import character as get_api
-    if c.api is None:
-        return 0
-    character_id = co.as_character(user.get_user_id())
-    api = get_api(character_id)
-    res = api.get()
-    if not res.ok:
-        return 0
-    character: dict = res.json()
-    if "fields" not in character.keys():
-        return 0
-    fields: dict = character["fields"]
-    if param not in fields.keys():
-        return 0
-    return int(fields.get(param).get("value", 0))
-
-
 def apply_modifier(char_value):
     """Применяет формулу"""
-    import math
     return math.floor((char_value - 10) / 2)
 
 
-def process_characteristics(matches: list, sublines_with_results: list, user):
-    """
-    Обрабатывает найденные характеристики, учитывая наличие модификатора ('!')
-    """
-    for match in matches:
-        full_char_name = match.strip(':')
-        modifier = False
-        if full_char_name.startswith('!'):
-            modifier = True
-            char_name = full_char_name[1:]  # Имя характеристики без модификатора
-        else:
-            char_name = full_char_name
-        raw_value = str(get_param_value(user, char_name))
-        char_value = int(raw_value) if isinstance(raw_value, (int)) or raw_value.isdigit() else 0
-        if modifier:
-            char_value = apply_modifier(char_value)
-        sublines_with_results.append((f":{match}:", str(char_value)))
-        log.write_and_print(sublines_with_results)
+def _resolve_field(sheet, key):
+    matches = [("base", field) for field in sheet["baseFields"] if field["key"] == key]
+    matches.extend(("virtual", field) for field in sheet["virtualFields"] if field["key"] == key)
+    if not matches:
+        return "missing", None
+    if len(matches) != 1:
+        return "ambiguous", None
+    kind, field = matches[0]
+    if kind == "base":
+        value = field.get("effectiveValue")
+    elif "diagnostic" in field and field["diagnostic"] is None:
+        value = field.get("value")
+    else:
+        return "non_numeric", None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "non_numeric", None
+    if isinstance(value, float) and not math.isfinite(value):
+        return "non_numeric", None
+    return None, value
 
 
 class DicesAPI(BaseAPI):
@@ -116,15 +97,61 @@ class DicesAPI(BaseAPI):
 
     def assembly_message(self, user, command_lines: list[str], request) -> str:
         import numexpr as ne
+        import config
+        from app.tdn import TdnError, get_computed_sheet
+
         message = ""
         for line in command_lines:
+            references = list(re.finditer(r":(!?[^:]+):", line))
             formula = line
-            result_line = line                
-            clean_line = str(line).replace(" ", "")
-            matches = re.findall(r':([^:]+):', clean_line)
-            sublines_with_results = []
-            process_characteristics(matches, sublines_with_results, user)
-            formula = replace(formula, sublines_with_results)
+            result_line = line
+            if references:
+                if config.api is None or config.tdn_pat is None:
+                    message += "Не настроено подключение к листам персонажей.\n"
+                    continue
+                platform_bindings = config.character_bindings.get(user.get_platform())
+                character_id = (
+                    platform_bindings.get(str(user.get_user_id()))
+                    if platform_bindings is not None
+                    else None
+                )
+                if character_id is None:
+                    message += "Для вас не настроен персонаж.\n"
+                    continue
+                try:
+                    sheet = get_computed_sheet(config.api, config.tdn_pat, character_id)
+                except TdnError:
+                    message += "Не удалось прочитать лист персонажа.\n"
+                    continue
+
+                resolved = {}
+                failed = None
+                for reference in references:
+                    token = reference.group(1)
+                    modifier = token.startswith("!")
+                    key = token[1:] if modifier else token
+                    if token in resolved:
+                        continue
+                    reason, value = _resolve_field(sheet, key)
+                    if reason is not None:
+                        failed = reason
+                        break
+                    if modifier:
+                        value = apply_modifier(value)
+                    resolved[token] = f"({value!r})"
+                if failed is not None:
+                    messages = {
+                        "missing": "Поле персонажа не найдено.",
+                        "ambiguous": "Поле персонажа неоднозначно.",
+                        "non_numeric": "Поле персонажа не содержит числового значения.",
+                    }
+                    message += messages[failed] + "\n"
+                    continue
+                formula = re.sub(
+                    r":(!?[^:]+):",
+                    lambda match: resolved[match.group(1)],
+                    formula,
+                )
             result_line = formula
             clean_line = result_line
             sublines_with_results = []

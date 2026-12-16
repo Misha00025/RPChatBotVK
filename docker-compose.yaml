@@ -5,7 +5,7 @@ services:
     environment:
       MIGRATE_LEGACY: "${MIGRATE_LEGACY-true}"
       VK_TOKEN: "${VK_TOKEN-}"
-      TDN_SERVICE_TOKEN: "${TDN_SERVICE_TOKEN-}"
+      TDN_PAT: "${TDN_PAT-}"
     volumes:
       - './configs:/app/configs:rw'
       - './logs:/app/logs:rw'

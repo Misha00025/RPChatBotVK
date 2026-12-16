@@ -13,7 +13,7 @@ class MessageAssembler:
     def assembly_message(self, event: Event, group_id, user_is_admin=False):
         request = event.text
         command_lines: list = self.command_parser.find_command_lines(request)
-        user = User(event.user_id, group_id, user_is_admin)
+        user = User(event.user_id, group_id, user_is_admin, platform=event.platform)
         message = self._assembly_message(user, command_lines, request)
         return message
 
