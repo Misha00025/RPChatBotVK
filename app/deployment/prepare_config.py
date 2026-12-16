@@ -11,12 +11,9 @@ def main():
         ensure_default()
         config = load_configuration()
         if mode == "vk":
-            if config["vk"] is None:
-                raise ConfigurationError(f'{config["path"]}: missing required vk.token_file')
-            read_token(config["path"], config["vk"]["token_file"], "vk.token_file")
-        api = config["api"]
-        if api is not None:
-            read_token(config["path"], api["service_token_file"], "api.service_token_file", strip=True)
+            read_token("VK_TOKEN")
+        if config["api"] is not None:
+            read_token("TDN_SERVICE_TOKEN")
     except ConfigurationError as error:
         print(error)
         return 1

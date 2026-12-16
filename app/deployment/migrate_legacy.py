@@ -144,11 +144,9 @@ def _convert_ini(path):
             parser.read_file(source)
         log_file = parser["DEFAULT"]["LogFile"]
         silence_prefix = parser["DEFAULT"]["SilencePrefix"]
-        vk = {"token_file": parser["VK"]["TokenFile"]}
         result = {
             "log_file": log_file,
             "silence_prefix": silence_prefix,
-            "vk": vk,
             "api": None,
         }
         if parser.has_section("API"):
@@ -156,7 +154,6 @@ def _convert_ini(path):
             api = {
                 "protocol": section["Protocol"],
                 "host": section["Host"],
-                "service_token_file": section["ServiceTokenFile"],
                 "port": int(section["Port"]) if "Port" in section else None,
                 "verify": section["SSLVerify"] if "SSLVerify" in section else False,
             }

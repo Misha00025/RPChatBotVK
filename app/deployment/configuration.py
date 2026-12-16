@@ -2,6 +2,8 @@ import json
 import os
 from pathlib import Path
 
+from dotenv import dotenv_values
+
 
 class ConfigurationError(ValueError):
     pass
@@ -31,14 +33,8 @@ def load_configuration(path="configs/config.json"):
     config = {
         "log_file": _nonempty_string(data, path, "log_file"),
         "silence_prefix": _nonempty_string(data, path, "silence_prefix"),
-        "vk": None,
         "api": None,
     }
-    if "vk" in data:
-        vk = data["vk"]
-        if not isinstance(vk, dict):
-            _fail(path, "vk", "expected an object")
-        config["vk"] = {"token_file": _nonempty_string(vk, path, "vk.token_file", "token_file")}
     if "api" in data and data["api"] is not None:
         api = data["api"]
         if not isinstance(api, dict):
@@ -47,37 +43,46 @@ def load_configuration(path="configs/config.json"):
         if protocol not in ("http", "https"):
             _fail(path, "api.protocol", "expected 'http' or 'https'")
         host = _nonempty_string(api, path, "api.host", "host")
-        service_token_file = _nonempty_string(api, path, "api.service_token_file", "service_token_file")
         port = api.get("port")
         if port is not None and (isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535):
             _fail(path, "api.port", "expected an integer from 1 to 65535 or null")
         verify = api.get("verify", False)
         if not isinstance(verify, bool) and (not isinstance(verify, str) or not verify.strip()):
             _fail(path, "api.verify", "expected a boolean or nonempty certificate path")
-        config["api"] = dict(protocol=protocol, host=host, service_token_file=service_token_file,
-                             port=port, verify=verify)
+        config["api"] = dict(protocol=protocol, host=host, port=port, verify=verify)
     config["path"] = path
     return config
 
 
-def referenced_file(config_path, filename):
-    path = Path(filename)
-    if not path.is_absolute():
-        path = Path(config_path).parent / path
-    return path
-
-
-def read_token(config_path, filename, field, strip=False):
-    path = referenced_file(config_path, filename)
+def read_token(name):
+    if name not in ("VK_TOKEN", "TDN_SERVICE_TOKEN"):
+        raise ConfigurationError("invalid token variable")
+    if name in os.environ:
+        value = os.environ[name]
+    else:
+        path = Path.cwd() / ".env"
+        try:
+            values = dotenv_values(path, encoding="utf-8", interpolate=False)
+            value = values.get(name)
+        except (OSError, UnicodeError) as error:
+            raise ConfigurationError(f"{name}: cannot read .env ({error.__class__.__name__})") from None
+    placeholder = {
+        "VK_TOKEN": "replace_with_vk_token",
+        "TDN_SERVICE_TOKEN": "replace_with_service_token",
+    }[name]
+    if value is None:
+        raise ConfigurationError(f"{name}: missing")
+    value = value.strip()
+    if not value:
+        raise ConfigurationError(f"{name}: blank")
+    if value == placeholder:
+        raise ConfigurationError(f"{name}: example placeholder")
+    if "\n" in value or "\r" in value:
+        raise ConfigurationError(f"{name}: must be a single line")
     try:
-        with path.open(encoding="utf-8") as source:
-            value = source.readline() if strip else source.read()
-    except (OSError, UnicodeError) as error:
-        raise ConfigurationError(f"{config_path}: cannot read {field} file {path} ({error.__class__.__name__})") from None
-    if strip:
-        value = value.strip()
-    if not value.strip():
-        raise ConfigurationError(f"{config_path}: {field} file {path} is empty")
+        value.encode("utf-8")
+    except UnicodeError:
+        raise ConfigurationError(f"{name}: invalid text") from None
     return value
 
 

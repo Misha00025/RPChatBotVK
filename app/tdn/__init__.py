@@ -67,7 +67,7 @@ class TdnSession:
             res = self.get("/groups")
             ping = res.ok
             if not ping:
-                return False, f"{res.status_code} - {res.request.headers}"
+                return False, f"{res.status_code} - {res.reason}"
             group = res.json()
             access = "id" in group.keys()
             if not access:

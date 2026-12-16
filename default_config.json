@@ -1,8 +1,5 @@
 {
   "log_file": "log.txt",
   "silence_prefix": "--s",
-  "vk": {
-    "token_file": "token.txt"
-  },
   "api": null
 }

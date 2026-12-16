@@ -4,6 +4,8 @@ services:
     container_name: rpbot
     environment:
       MIGRATE_LEGACY: "${MIGRATE_LEGACY-true}"
+      VK_TOKEN: "${VK_TOKEN-}"
+      TDN_SERVICE_TOKEN: "${TDN_SERVICE_TOKEN-}"
     volumes:
       - './configs:/app/configs:rw'
       - './logs:/app/logs:rw'

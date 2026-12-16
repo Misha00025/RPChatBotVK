@@ -1,4 +1,6 @@
 # My files
+.env
+**/.env
 log.txt
 /logs
 test.py
