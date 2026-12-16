@@ -4,8 +4,7 @@ import curses
 import textwrap
 
 from app.core.base_interface.Event import Event, EventType
-from app.core.base_interface.Delivery import SendRequest
-from app.core.base_interface.Response import Response
+from app.core.base_interface.Delivery import EditRequest, SendRequest
 
 
 @dataclass
@@ -90,16 +89,9 @@ class TuiAdapter:
     def get_attachments(self, message_id: int):
         return None
 
-    def send_response(self, response: Response) -> None:
-        if response.is_chat_response:
-            self.state.add_chat_message(int(response.addressee[0]), response.message)
-            return
-        for recipient in response.addressee:
-            self.state.add_outgoing_message(int(recipient), response.message)
-
-    def edit_message(self, response: Response) -> None:
-        for message_id, recipient in response.addressee:
-            self.state.edit_copy(int(recipient), int(message_id), response.message)
+    def edit(self, request: EditRequest) -> None:
+        self.state.edit_copy(
+            request.address.chat_id, request.message_id, request.text)
 
 
 class TuiScreen:

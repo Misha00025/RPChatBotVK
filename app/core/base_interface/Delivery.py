@@ -12,3 +12,11 @@ class SendRequest:
     address: MessageAddress
     text: str
     attachments: str | None = None
+
+
+@dataclass(frozen=True)
+class EditRequest:
+    address: MessageAddress
+    message_id: int
+    text: str
+    attachments: str | None = None

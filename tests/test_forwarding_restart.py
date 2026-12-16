@@ -18,8 +18,8 @@ def deployment_directory(path):
 
 class RecordingTransport:
     def __init__(self):
-        self.sent_responses = []
-        self.edited_responses = []
+        self.sent_requests = []
+        self.edited_requests = []
 
     def is_group_dialog(self, chat_id):
         return False
@@ -27,17 +27,14 @@ class RecordingTransport:
     def get_attachments(self, message_id):
         return None
 
-    def send_response(self, response):
-        self.sent_responses.append(response)
-
-    def edit_message(self, response):
-        self.edited_responses.append(response)
-
     def listen(self):
         return ()
 
     def send(self, request):
-        pass
+        self.sent_requests.append(request)
+
+    def edit(self, request):
+        self.edited_requests.append(request)
 
 
 class ForwardingRestartTest(unittest.TestCase):
@@ -71,13 +68,13 @@ class ForwardingRestartTest(unittest.TestCase):
                 transport = RecordingTransport()
                 first_router = Router(transport, 1, (), "/", "--s", persist_copies=True)
                 first_router.route_message(original)
-                self.assertEqual(len(transport.sent_responses), 1)
+                self.assertEqual(len(transport.sent_requests), 1)
 
                 copy_id = 4002
                 copy_peer = 202
                 delivered_copy = Event(
                     EventType.MESSAGE_NEW,
-                    transport.sent_responses[0].message,
+                    transport.sent_requests[0].text,
                     copy_id,
                     202,
                     copy_peer,
@@ -101,10 +98,11 @@ class ForwardingRestartTest(unittest.TestCase):
                 )
                 restarted_router.edit_routed_message(edited_original)
 
-                self.assertEqual(len(restarted_transport.edited_responses), 1)
-                edited_copy = restarted_transport.edited_responses[0]
-                self.assertEqual(edited_copy.addressee, [(copy_id, copy_peer)])
-                self.assertEqual(edited_copy.message, "--redirect--\nОт: 101:\nupdated text")
+                self.assertEqual(len(restarted_transport.edited_requests), 1)
+                edited_copy = restarted_transport.edited_requests[0]
+                self.assertEqual(edited_copy.message_id, copy_id)
+                self.assertEqual(edited_copy.address.chat_id, copy_peer)
+                self.assertEqual(edited_copy.text, "--redirect--\nОт: 101:\nupdated text")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,8 @@
 from vk_api.longpoll import CHAT_START_ID, VkEventType, VkLongPoll
 from vk_api.utils import get_random_id
 
-from app.core.base_interface.Delivery import SendRequest
+from app.core.base_interface.Delivery import EditRequest, SendRequest
 from app.core.base_interface.Event import Event, EventType
-from app.core.base_interface.Response import Response
 
 
 class VkAdapter:
@@ -50,68 +49,13 @@ class VkAdapter:
     def get_attachments(self, message_id: int):
         return self._connector.get_attachments(message_id)
 
-    def send_response(self, response: Response):
-        addressees, message, attachments = response.addressee, response.message, response.attachments
-        if response.is_chat_response:
-            self._write_msg_to_chat(addressees[0], message)
-        else:
-            for addressee in addressees:
-                self._write_msg(addressee, message, attachments)
-
-    def edit_message(self, response: Response):
-        # print("Edit messages in vk")
-        addressees, message, attachments = response.addressee, response.message,response.attachments
-        for addressee in addressees:
-            message_id, user_id = addressee
-            self._edit_message(user_id, message_id, message, attachments)
-
-    def _edit_message(self, peer_id, message_id, new_message, attachments = None):
-        if attachments is not None:
-            self._api.messages.edit(
-                peer_id=peer_id,
-                message_id=message_id,
-                message=new_message,
-                attachment = attachments,
-                dont_parse_links=1
-            )
-        else:
-            self._api.messages.edit(
-                peer_id=peer_id,
-                message_id=message_id,
-                message=new_message,
-                dont_parse_links=1
-            )
-
-    def _write_msg(self, user_id, message, attachment = None):
-        if message == "":
-            return
-        if attachment is not None:
-            self._api.messages.send(
-                user_id=user_id,
-                message=message,
-                random_id=get_random_id(),
-                attachment = attachment
-            )
-        else:
-            self._api.messages.send(
-                user_id=user_id,
-                message=message,
-                random_id=get_random_id()
-            )
-
-    def _write_msg_to_chat(self, chat_id, message, attachment = None):
-        if message == "":
-            return
-        if attachment is not None:
-            self._api.messages.send(
-                chat_id=chat_id,
-                message=message,
-                random_id=get_random_id(),
-                attachment = attachment
-            )
-        else:
-                self._api.messages.send(
-                chat_id=chat_id,
-                message=message,
-                random_id=get_random_id(),
-            )
+    def edit(self, request: EditRequest):
+        params = {
+            "peer_id": request.address.chat_id,
+            "message_id": request.message_id,
+            "message": request.text,
+            "dont_parse_links": 1,
+        }
+        if request.attachments is not None:
+            params["attachment"] = request.attachments
+        self._api.messages.edit(**params)

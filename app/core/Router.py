@@ -1,6 +1,5 @@
 from app.core.base_interface.Event import Event
 from app.core.base_interface.Delivery import MessageAddress, SendRequest
-from app.core.base_interface.Response import Response
 from app.core.base_interface.Transport import PlatformAdapter
 from app.core.CommandParser import CommandParser
 from app.core.MessageAssembler import MessageAssembler
@@ -37,19 +36,14 @@ class Router:
     def send_response(self, event: Event):
         if self.is_redirect(event) or self.is_service(event):
             return
-        response = self.make_response(event)
-        message = response.message
+        message = self.assembler.assembly_message(
+            event, self.group_id, event.user_id in self.admin_ids)
         if message == "":
             return
         if self.is_silence(event):
             message = f"{self.silence_prefix}\n{message}"
         self.adapter.send(SendRequest(
             MessageAddress(event.chat_id, event.user_id), message))
-
-    def make_response(self, event: Event):
-        message = self.assembler.assembly_message(
-            event, self.group_id, event.user_id in self.admin_ids)
-        return Response(message, [event.user_id])
 
     @staticmethod
     def is_redirect(event: Event):

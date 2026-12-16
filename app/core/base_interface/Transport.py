@@ -1,8 +1,7 @@
 from typing import Iterable, Protocol
 
-from app.core.base_interface.Delivery import SendRequest
+from app.core.base_interface.Delivery import EditRequest, SendRequest
 from app.core.base_interface.Event import Event
-from app.core.base_interface.Response import Response
 
 
 class PlatformAdapter(Protocol):
@@ -10,10 +9,8 @@ class PlatformAdapter(Protocol):
 
     def send(self, request: SendRequest) -> None: ...
 
+    def edit(self, request: EditRequest) -> None: ...
+
     def is_group_dialog(self, chat_id: int) -> bool: ...
 
     def get_attachments(self, message_id: int): ...
-
-    def send_response(self, response: Response) -> None: ...
-
-    def edit_message(self, response: Response) -> None: ...

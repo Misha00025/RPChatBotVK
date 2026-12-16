@@ -1,6 +1,6 @@
 from app.core import alias_management as am
 from app.core.base_interface.Event import Event
-from app.core.base_interface.Response import Response
+from app.core.base_interface.Delivery import EditRequest, MessageAddress, SendRequest
 from app.core.base_interface.Transport import PlatformAdapter
 from app.storage import get_forwarded_copies, save_forwarded_copies
 
@@ -40,7 +40,8 @@ class Redirector:
                         str(event.user_id),
                     ))
                 else:
-                    redirected.messages_for_users.append((event.message_id, event.user_id))
+                    redirected.messages_for_users.append(
+                        (event.chat_id, event.message_id, event.user_id))
         if links:
             save_forwarded_copies(links)
 
@@ -55,15 +56,14 @@ class Redirector:
             return
         users.remove(message_owner)
         message = _generate_message(event)
-        response = Response(message, users)
-        response.attachments = self.adapter.get_attachments(event.message_id)
+        attachments = self.adapter.get_attachments(event.message_id)
         self._remember_original(event, users, message)
-        self.adapter.send_response(response)
+        self._send_to_users(users, message, attachments)
 
     def edit_redirected_messages(self, event: Event):
         if self.persist_copies:
             copies = get_forwarded_copies(event.platform, event.chat_id, event.message_id)
-            addressees = [(message_id, chat_id) for chat_id, message_id, _ in copies]
+            addressees = copies
         else:
             redirected = self._redirected_messages.get((event.platform, event.chat_id, event.message_id))
             if redirected is None:
@@ -71,9 +71,13 @@ class Redirector:
             addressees = redirected.messages_for_users
         if not addressees:
             return
-        response = Response(_generate_message(event), addressees)
-        response.attachments = self.adapter.get_attachments(event.message_id)
-        self.adapter.edit_message(response)
+        text = _generate_message(event)
+        attachments = self.adapter.get_attachments(event.message_id)
+        for chat_id, message_id, recipient in addressees:
+            recipient = int(recipient) if recipient is not None else None
+            self.adapter.edit(EditRequest(
+                MessageAddress(int(chat_id), recipient), int(message_id),
+                text, attachments))
 
     def send_to_masters(self, event: Event):
         from app.core.master_registry import get_masters
@@ -84,10 +88,15 @@ class Redirector:
         if message_owner in users:
             users.remove(message_owner)
         message = _generate_message(event)
-        response = Response(message, users)
-        response.attachments = self.adapter.get_attachments(event.message_id)
+        attachments = self.adapter.get_attachments(event.message_id)
         self._remember_original(event, users, message)
-        self.adapter.send_response(response)
+        self._send_to_users(users, message, attachments)
+
+    def _send_to_users(self, users, message, attachments):
+        for recipient in users:
+            recipient = int(recipient)
+            self.adapter.send(SendRequest(
+                MessageAddress(recipient, recipient), message, attachments))
 
     def _remember_original(self, event, users, message):
         key = (event.platform, event.chat_id, event.message_id)
