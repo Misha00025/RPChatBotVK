@@ -39,14 +39,19 @@ the integration.
 - Keep the dice formula syntax `:key:` and `:!key:`. Resolve the key
   against the bound character's computed sheet. Accept numeric effective
   base values and successfully computed numeric virtual-field values.
-  Keep the existing modifier formula for `:!key:`. Reject ambiguous keys
-  rather than silently selecting a field.
+  Keep the existing modifier formula for `:!key:`. Treat ambiguous keys
+  as unavailable rather than selecting a field.
 - Ordinary dice rolls do not call TDN. TDN availability is not a startup
   requirement for the bot. Invalid local settings are reported at startup.
   If a formula requests a character value but TDN is disabled, the user
   has no binding, the field cannot be resolved, or TDN cannot supply the
-  sheet, report a concise error for that formula instead of substituting
-  zero or reporting a successful roll. A genuine numeric zero is valid.
+  sheet, substitute zero for the whole reference and perform the roll as
+  usual. Apply the modifier only to successfully read values: an
+  unavailable `:!key:` contributes `0`, and a successfully read field
+  whose value is `0` contributes `-5` with `:!key:`. Log the reason without
+  credentials or response payloads. The chat response uses the normal
+  roll format without a diagnostic. A genuine numeric zero does not
+  count as a failure.
 
 ## Acceptance Criteria
 
@@ -58,8 +63,9 @@ the integration.
    the character for its event's platform. After a binding change and
    restart, the roll uses the newly configured character. A platform
    without a binding makes no TDN request for that roll.
-3. Missing bindings, failed reads, and unavailable or ambiguous values do
-   not produce a roll result based on fabricated values.
+3. Missing bindings, failed reads, and unavailable or ambiguous values
+   produce the usual roll reply with the zero fallback for either syntax.
+   The reason is recorded in the bot log.
 4. No chat command can change a binding or manage TDN items, money, or
    notes. No TDN write request is sent. The old SQLite assignments do not
    affect character lookup; unrelated persisted bot data remains usable.

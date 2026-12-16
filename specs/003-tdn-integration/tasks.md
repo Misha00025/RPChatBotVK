@@ -1,6 +1,6 @@
 # Tasks: TDN Integration
 
-**Status:** Revised implementation verified locally; user acceptance pending
+**Status:** Roll fallback modifier correction compiled and built; user acceptance pending
 
 - [x] Implement local settings and the separate character file across
   configuration loading, startup preparation, legacy INI conversion,
@@ -21,3 +21,11 @@
 - [x] Repeat the production compile gate before editing tests.
 - [x] Adapt the single computed-value roll test and run the selected check.
 - [x] Run the final image build and report the results.
+
+## Restore the existing roll fallback
+
+- [x] Use zero for unavailable TDN fields and send diagnostics to the
+  bot log. Preserve the normal roll message.
+- [x] Repeat production compilation and the final image build.
+- [x] Keep an unavailable modifier reference at zero and apply the modifier
+  only to resolved fields. Repeat production compilation and the final build.

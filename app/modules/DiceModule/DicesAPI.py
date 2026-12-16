@@ -107,46 +107,39 @@ class DicesAPI(BaseAPI):
             result_line = line
             if references:
                 if config.api is None or config.tdn_pat is None:
-                    message += "Не настроено подключение к листам персонажей.\n"
-                    continue
-                platform_bindings = config.character_bindings.get(user.get_platform())
-                character_id = (
-                    platform_bindings.get(str(user.get_user_id()))
-                    if platform_bindings is not None
-                    else None
-                )
-                if character_id is None:
-                    message += "Для вас не настроен персонаж.\n"
-                    continue
-                try:
-                    sheet = get_computed_sheet(config.api, config.tdn_pat, character_id)
-                except TdnError:
-                    message += "Не удалось прочитать лист персонажа.\n"
-                    continue
+                    log.only_write("TDN sheet unavailable: integration disabled or PAT missing")
+                    sheet = None
+                else:
+                    platform_bindings = config.character_bindings.get(user.get_platform())
+                    character_id = (
+                        platform_bindings.get(str(user.get_user_id()))
+                        if platform_bindings is not None
+                        else None
+                    )
+                    if character_id is None:
+                        log.only_write("TDN sheet unavailable: character not bound")
+                        sheet = None
+                    else:
+                        try:
+                            sheet = get_computed_sheet(config.api, config.tdn_pat, character_id)
+                        except TdnError:
+                            log.only_write("TDN sheet unavailable: read failed")
+                            sheet = None
 
                 resolved = {}
-                failed = None
                 for reference in references:
                     token = reference.group(1)
                     modifier = token.startswith("!")
                     key = token[1:] if modifier else token
                     if token in resolved:
                         continue
-                    reason, value = _resolve_field(sheet, key)
+                    reason, value = _resolve_field(sheet, key) if sheet is not None else (None, 0)
                     if reason is not None:
-                        failed = reason
-                        break
-                    if modifier:
+                        log.only_write(f"TDN field unavailable: {reason}")
+                        value = 0
+                    if modifier and sheet is not None and reason is None:
                         value = apply_modifier(value)
                     resolved[token] = f"({value!r})"
-                if failed is not None:
-                    messages = {
-                        "missing": "Поле персонажа не найдено.",
-                        "ambiguous": "Поле персонажа неоднозначно.",
-                        "non_numeric": "Поле персонажа не содержит числового значения.",
-                    }
-                    message += messages[failed] + "\n"
-                    continue
                 formula = re.sub(
                     r":(!?[^:]+):",
                     lambda match: resolved[match.group(1)],

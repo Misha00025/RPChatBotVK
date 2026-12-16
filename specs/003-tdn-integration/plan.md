@@ -1,6 +1,6 @@
 # Plan: TDN Integration
 
-**Status:** Implemented; user acceptance pending
+**Status:** Updated to restore the existing roll contract; user acceptance pending
 
 ## Configuration and upgrade
 
@@ -49,17 +49,19 @@
   keyword-only platform argument and getter to `User`, with `None` for
   callers without a platform. Preserve `get_user_id()` and the role flag.
   In the dice module resolve the nested binding by platform and
-  `str(user.get_user_id())`; a missing platform or entry uses the existing
-  unassigned-character response. Fetch the configured character's sheet once per
-  formula that references a field, after checking the binding. Resolve
+  `str(user.get_user_id())`; a missing platform or entry takes the zero
+  fallback without a request. Fetch the configured character's sheet
+  once per formula that references a field, after checking the binding. Resolve
   exact, case-sensitive keys across `baseFields` and `virtualFields`.
   Use `effectiveValue` for base fields and `value` for virtual fields
-  with no diagnostic. Reject duplicate matches, missing fields, nulls,
-  booleans, non-numeric and non-finite values. Insert parenthesized
+  with no diagnostic. Treat duplicate matches, missing fields, nulls,
+  booleans, and non-numeric or non-finite values as unavailable. Insert parenthesized
   numeric literals, retaining signed and fractional values; apply the
-  existing modifier before substitution when requested. A failed
-  resolution produces an error for that formula before any dice roll;
-  other lines in the request continue. Formulas without references
+  existing modifier before substitution when requested for a resolved
+  field. A failed read
+  makes all referenced values unavailable; an individual field failure
+  affects only that field. Use zero for unavailable values and record a
+  sanitized reason in the bot log. Formulas without references
   continue through the existing dice evaluator without network I/O.
 - Disconnect and retire the old assignment, notes, inventory and wallet
   paths, the old TDN request helpers and the legacy runtime character
@@ -88,3 +90,6 @@
   root. Report environment restrictions if the build cannot run. A
   deployed Gateway is not required for local verification; live
   acceptance requires an operator-configured campaign and PAT.
+- Restoring the existing zero fallback adds no new functionality.
+  For this correction, repeat production compilation and the final
+  image build, without a separate unit-test phase.
