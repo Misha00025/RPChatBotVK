@@ -42,7 +42,7 @@ def parse_line_on_sublines(line: str) -> list[str]:
     return result
 
 
-def replace(source_line: str, old_and_new_list: list) -> str:
+def replace(source_line: str, old_and_new_list: list, log_results=True) -> str:
     result = ""
     if len(old_and_new_list) == 0:
         return source_line
@@ -56,8 +56,9 @@ def replace(source_line: str, old_and_new_list: list) -> str:
     new_line = new_line.replace(subline, result_subline)
     if subline != source_line:
         next_line = source_line[index + len(subline): ]
-        new_line += replace(next_line, old_and_new_list)
-    log.write_and_print((new_line, old_and_new_list))
+        new_line += replace(next_line, old_and_new_list, log_results)
+    if log_results:
+        log.write_and_print((new_line, old_and_new_list))
     result = new_line
     return result
 
@@ -104,7 +105,7 @@ class DicesAPI(BaseAPI):
         for line in command_lines:
             references = list(re.finditer(r":(!?[^:]+):", line))
             formula = line
-            result_line = line
+            display_line = line
             if references:
                 if config.api is None or config.tdn_pat is None:
                     log.only_write("TDN sheet unavailable: integration disabled or PAT missing")
@@ -139,16 +140,19 @@ class DicesAPI(BaseAPI):
                         value = 0
                     if modifier and sheet is not None and reason is None:
                         value = apply_modifier(value)
-                    resolved[token] = f"({value!r})"
-                formula = re.sub(
+                    resolved[token] = repr(value)
+                display_line = re.sub(
                     r":(!?[^:]+):",
                     lambda match: resolved[match.group(1)],
-                    formula,
+                    line,
                 )
-            result_line = formula
-            clean_line = result_line
+                formula = re.sub(
+                    r":(!?[^:]+):",
+                    lambda match: f"({resolved[match.group(1)]})",
+                    line,
+                )
             sublines_with_results = []
-            sublines = parse_line_on_sublines(clean_line)
+            sublines = parse_line_on_sublines(formula)
             for subline in sublines:
                 commands = parse_line_on_command(self.cp, subline)
                 if commands is None:
@@ -159,10 +163,17 @@ class DicesAPI(BaseAPI):
                     result = self.dice_controller.execute_command(command, parameters, prefix)
                     sublines_with_results.append((subline, result))
                     log.write_and_print(sublines_with_results)
+            display_formula = display_line
             try:
-                formula = replace(formula, sublines_with_results)
+                formula = replace(formula, list(sublines_with_results))
+                display_replacements = [
+                    (subline.strip(), result)
+                    for subline, result in sublines_with_results
+                    if result != subline
+                ]
+                display_formula = replace(display_line, display_replacements, log_results=False)
             except:
                 return None
             clean_formula = redecorate(formula)
-            message += f"Результат броска {result_line}: {ne.evaluate(clean_formula)} ({formula}) \n"
+            message += f"Результат броска {display_line}: {ne.evaluate(clean_formula)} ({display_formula}) \n"
         return message
